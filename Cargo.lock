@@ -1086,7 +1086,7 @@ dependencies = [
 
 [[package]]
 name = "harmonia"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "angelica-fake-game",
  "angelica-host",

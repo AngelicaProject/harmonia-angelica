@@ -591,6 +591,38 @@ fn a_pack_with_fonts_replaces_the_games_font_files_at_the_next_start() {
             )
             .is_some()
     );
+
+    // A game update can make all font replacements unavailable at once.
+    let folder = test.folder;
+    let stamp_path = folder.path().join(format!(
+        "storage/harmonia/tables/{}.json",
+        harmonia::pack::Pack::parse(&pack).unwrap().hash_hex()
+    ));
+    let mut stamp: harmonia::library::Stamp =
+        serde_json::from_slice(&std::fs::read(&stamp_path).unwrap()).unwrap();
+    let font_count = 80;
+    stamp.fonts = (0..font_count)
+        .map(|index| {
+            let path = format!("common/font/test_{index}.fdt");
+            (path.clone(), path)
+        })
+        .collect();
+    std::fs::write(&stamp_path, serde_json::to_vec(&stamp).unwrap()).unwrap();
+    let mut test = TestHost::in_folder(folder, Limits::default());
+    test.game
+        .files_available
+        .store(false, std::sync::atomic::Ordering::Release);
+    start(&mut test);
+    test.frames(1);
+    assert_eq!(
+        test.host.plugin("harmonia").unwrap().status(),
+        Status::Running
+    );
+    assert!(texts(&test).iter().any(|text| {
+        text == &format!(
+            "Font files that could not be replaced: {font_count}. See Harmonia's log for details."
+        )
+    }));
 }
 
 /// The whole path from a feed link to an installed translation, against a

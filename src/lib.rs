@@ -483,19 +483,23 @@ impl Harmonia {
     /// Serves the translation's font files; a failure leaves the game's own
     /// fonts and is reported.
     fn replace_fonts(&mut self, stamp: &Stamp) {
-        let mut failed = Vec::new();
+        let mut failed = 0;
         for (game_path, storage_path) in &stamp.fonts {
             if let Err(error) = file_replacements::replace(game_path, storage_path) {
-                failed.push(format!("{game_path}: {}", error.message));
+                failed += 1;
+                angelica_sdk::warning(&format!(
+                    "Font replacement failed for {game_path}: {}",
+                    error.message
+                ));
             }
         }
-        self.fonts = if failed.is_empty() {
+        self.fonts = if failed == 0 {
             stamp.fonts.len()
         } else {
             self.say(
                 words(
-                    format!("The game's own fonts stay: {}", failed.join("; ")),
-                    format!("Остаются шрифты игры: {}", failed.join("; ")),
+                    format!("Font files that could not be replaced: {failed}. See Harmonia's log for details."),
+                    format!("Не удалось заменить файлы шрифтов ({failed}). Подробности в журнале Harmonia."),
                 ),
                 Tone::Warning,
             );
